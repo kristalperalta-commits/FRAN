@@ -194,7 +194,8 @@ const NOMBRE_EN_FINANZAS = { prestamos: 'Ganancia de préstamos', arriendos: 'Ar
 export function delLibro(lista, libro) {
   if (libro === 'personal') {
     return lista
-      .filter((a) => a.libro === 'personal' || (a.tipo === 'ingreso' && !a.soloLibro && !['terceros', 'pension'].includes(a.libro)))
+      // 3.70.0: un ingreso personal marcado soloLibro (el cashback de la tarjeta) cuadra la tarjeta pero no es ganancia.
+      .filter((a) => (a.libro === 'personal' && !(a.tipo === 'ingreso' && a.soloLibro)) || (a.tipo === 'ingreso' && !a.soloLibro && !['terceros', 'pension'].includes(a.libro)))
       .map((a) => (a.tipo === 'ingreso' && NOMBRE_EN_FINANZAS[a.libro] ? { ...a, categoria: NOMBRE_EN_FINANZAS[a.libro] } : a));
   }
   return lista.filter((a) => a.libro === libro);

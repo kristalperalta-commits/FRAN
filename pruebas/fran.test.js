@@ -153,3 +153,11 @@ test('3.65.0: cada cierre se cierra solo, con su diferencia en su fecha', async 
   assert.equal(segundo.diferencia, 300000);
   assert.equal(segundo.salio.length, 1);
 });
+
+test('el cashback marcado soloLibro no sale en finanzas personales', () => {
+  const lista = [
+    { libro: 'personal', tipo: 'ingreso', valor: 54753, categoria: 'Otros', soloLibro: true },
+    { libro: 'personal', tipo: 'gasto', valor: 1000, categoria: 'Alimentos' },
+  ];
+  assert.deepEqual(delLibro(lista, 'personal').map((a) => a.valor), [1000]);
+});
