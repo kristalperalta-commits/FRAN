@@ -163,11 +163,13 @@ function asientos(ctx) {
   const porClienteYDia = new Map();
   for (const g of pagosRepartidos(estado)) {
     if (g.tipo === 'perdon' || !(g.interes > 0)) continue;
-    const clave = `${g.clienteId}|${g.fecha}`;
+    // Si ella dijo que la ganancia es de otro mes, cuenta el último día de ese mes (la plata entró en g.fecha).
+    const fecha = g.mesGanancia ? `${g.mesGanancia}-${String(new Date(Number(g.mesGanancia.slice(0, 4)), Number(g.mesGanancia.slice(5, 7)), 0).getDate()).padStart(2, '0')}` : g.fecha;
+    const clave = `${g.clienteId}|${fecha}`;
     const hay = porClienteYDia.get(clave);
     if (hay) { hay.valor += g.interes; continue; }
     porClienteYDia.set(clave, {
-      id: `pago-${g.id}`, libro: 'prestamos', fecha: g.fecha, tipo: 'ingreso', categoria: 'Intereses cobrados',
+      id: `pago-${g.id}`, libro: 'prestamos', fecha, tipo: 'ingreso', categoria: 'Intereses cobrados',
       descripcion: nombreCliente(ctx, g.clienteId), valor: g.interes, persona: nombreCliente(ctx, g.clienteId), importado: true,
     });
   }

@@ -75,6 +75,10 @@ function diasDelMes(anio, mes) {
 }
 
 // Verdadero si el texto es una fecha real con forma AAAA-MM-DD.
+function esMesValido(m) {
+  return typeof m === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
+}
+
 export function esFechaValida(texto) {
   if (typeof texto !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false;
   const anio = Number(texto.slice(0, 4));
@@ -327,6 +331,7 @@ function completarEstado(estado) {
       nota: limpiarTexto(g.nota),
       ...(esFechaValida(g.cubreDesde) ? { cubreDesde: g.cubreDesde } : {}),
       ...(esFechaValida(g.cubreHasta) ? { cubreHasta: g.cubreHasta } : {}),
+      ...(esMesValido(g.mesGanancia) ? { mesGanancia: g.mesGanancia } : {}),
       ...(g.corteAnterior !== undefined && (g.corteAnterior === null || esFechaValida(g.corteAnterior)) ? { corteAnterior: g.corteAnterior } : {}),
       creadoEn: esFechaValida(g.creadoEn) ? g.creadoEn : hoy(),
     });
@@ -1115,6 +1120,8 @@ function armarPago(datosPago) {
     // 3.64.0: de qué día a qué día pagó los intereses (lo dice ella al registrar).
     ...(esFechaValida(datosPago.cubreDesde) ? { cubreDesde: datosPago.cubreDesde } : {}),
     ...(esFechaValida(datosPago.cubreHasta) ? { cubreHasta: datosPago.cubreHasta } : {}),
+    // 3.69.0: el mes al que pertenece la ganancia, cuando lo pagó en otro mes (pagó en dic lo de nov).
+    ...(esMesValido(datosPago.mesGanancia) ? { mesGanancia: datosPago.mesGanancia } : {}),
     creadoEn,
   };
 }
@@ -1481,6 +1488,8 @@ export const datos = {
       insertarPago({
         id, prestamoId: anterior.prestamoId, fecha: cambios.fecha || anterior.fecha, monto: capital + interes, interes, capital,
         medio: cambios.medio || anterior.medio, descripcion: anterior.descripcion, nota: cambios.nota ?? anterior.nota, creadoEn: anterior.creadoEn,
+        cubreDesde: anterior.cubreDesde, cubreHasta: anterior.cubreHasta,
+        mesGanancia: cambios.mesGanancia !== undefined ? cambios.mesGanancia : anterior.mesGanancia,
       });
     } catch (error) {
       const antes = JSON.parse(respaldo);
