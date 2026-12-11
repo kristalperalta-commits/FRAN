@@ -2634,7 +2634,13 @@ export function fondosLiquidez(ctx, tasa) {
   const fran = ctx.datos.estado.fran;
   const plata = miPlata(ctx);
   const grupos = [];
-  grupos.push({ icono: '💵', titulo: 'Efectivo de préstamos y personal', filas: [{ texto: 'Efectivo hoy (incluye lo apartado)', valor: plata.efectivo, ruta: '#/efectivo' }] });
+  // 3.71.0: plata de la pensión que está guardada dentro del efectivo contado (pedido el 11 dic 2026).
+  // Se resta del efectivo y se muestra en la pensión: el total no cambia.
+  const pensionEnEfectivo = (fran.pension.otros || []).filter((o) => o.enEfectivo).reduce((s, o) => s + o.cop, 0);
+  grupos.push({ icono: '💵', titulo: 'Efectivo de préstamos y personal', filas: [
+    { texto: 'Efectivo hoy (incluye lo apartado)', valor: plata.efectivo, ruta: '#/efectivo', aparte: pensionEnEfectivo > 0 },
+    ...(pensionEnEfectivo ? [{ texto: 'Menos la plata de la pensión que está en el efectivo', valor: -pensionEnEfectivo, aparte: true }, { texto: 'Efectivo de la caja', valor: plata.efectivo - pensionEnEfectivo }] : []),
+  ] });
   const cuentas = fran.virtualCuentas;
   if (cuentas) {
     const detalle = (cuentas.detalle || []).filter((x) => !/tarjeta/i.test(x.concepto));
@@ -2654,7 +2660,7 @@ export function fondosLiquidez(ctx, tasa) {
   const filasPension = [{ texto: `Dólares: ${String(Math.round(usd * 100) / 100).replace('.', ',')} USD a ${ctx.dinero.formatear(tasa.valor)}`, valor: Math.round(usd * tasa.valor), ruta: '#/libro/pension' }];
   const perdida = Math.round(usd * tasa.valor) - Math.round(usd * p.tasa);
   if (tasa.fuente === 'internet' && perdida) filasPension.push({ texto: `Comprados a ${ctx.dinero.formatear(p.tasa)}: ${perdida < 0 ? 'perderías hoy' : 'ganarías hoy'}`, valor: perdida, aparte: true });
-  for (const o of p.otros.filter((x) => x.liquido)) filasPension.push({ texto: o.nombre, valor: o.cop });
+  for (const o of p.otros.filter((x) => x.liquido || x.enEfectivo)) filasPension.push({ texto: o.nombre, valor: o.cop });
   grupos.push({ icono: '🐷', titulo: 'Pensión (solo lo que está disponible)', filas: filasPension, nota: 'Lo prestado y el carro no cuentan: no están en tu bolsillo.' });
   for (const g of grupos) if (g.total === undefined) g.total = g.filas.filter((f) => !f.aparte).reduce((s, f) => s + f.valor, 0);
   return { grupos, total: grupos.reduce((s, g) => s + g.total, 0) };
