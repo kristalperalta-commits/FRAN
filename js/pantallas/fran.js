@@ -158,11 +158,20 @@ const pagosRepartidos = (estado) => {
 function asientos(ctx) {
   const estado = ctx.datos.estado;
   const propios = (estado.fran && estado.fran.asientos) || [];
-  const deIntereses = pagosRepartidos(estado).filter((g) => g.tipo !== 'perdon' && g.interes > 0).map((g) => ({
-    id: `pago-${g.id}`, libro: 'prestamos', fecha: g.fecha, tipo: 'ingreso', categoria: 'Intereses cobrados',
-    descripcion: nombreCliente(ctx, g.clienteId), valor: g.interes, persona: nombreCliente(ctx, g.clienteId), importado: true,
-  }));
-  return [...propios, ...deIntereses];
+  // Un cliente que paga el mismo día varios préstamos sale en un solo renglón (pedido el 11 dic 2026:
+  // "si cerró con 1.000.000, no me lo divida").
+  const porClienteYDia = new Map();
+  for (const g of pagosRepartidos(estado)) {
+    if (g.tipo === 'perdon' || !(g.interes > 0)) continue;
+    const clave = `${g.clienteId}|${g.fecha}`;
+    const hay = porClienteYDia.get(clave);
+    if (hay) { hay.valor += g.interes; continue; }
+    porClienteYDia.set(clave, {
+      id: `pago-${g.id}`, libro: 'prestamos', fecha: g.fecha, tipo: 'ingreso', categoria: 'Intereses cobrados',
+      descripcion: nombreCliente(ctx, g.clienteId), valor: g.interes, persona: nombreCliente(ctx, g.clienteId), importado: true,
+    });
+  }
+  return [...propios, ...porClienteYDia.values()];
 }
 
 const NEGOCIOS = ['prestamos', 'arriendos', 'productos', 'redes'];
